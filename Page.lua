@@ -1,24 +1,27 @@
 -- The ActionBars page in ClassicAPI's Settings window (AddOn Options, or
--- /fbars): the profiles, the extra bars, the look; and a Layout page per bar.
+-- /ab): the profiles, the extra bars, the look; and a Layout page per bar.
 local _, FB = ...
 if not FB.Load then return end -- no ClassicAPI: Profiles.lua said so
 
 local db = ActionBarsDB
 local Bool, Number = Settings.VarType.Boolean, Settings.VarType.Number
 
-local chosen = "" -- the profile the three buttons act on; "" while there is none
+local chosen -- the profile picked in the list; nil: the one in use
 local category, profile
 
--- After a save or a delete: show that profile, or the first one.
-local function Choose(name)
-    chosen = name or FB.Names()[1] or ""
+-- The profile the three buttons act on; "" while there is none.
+local function Chosen() return chosen or FB.Current() or FB.Names()[1] or "" end
+
+-- After a load, save or delete, and when the window closes, the list is back on the profile in use.
+function FB.Changed()
+    chosen = nil
     if profile then profile:NotifyUpdate() end
 end
+SettingsPanel:HookScript("OnHide", FB.Changed)
 
-local function Save(name)
-    local saved = FB.Save(name)
-    if saved then Choose(saved) end
-    return saved
+function FB.Open()
+    FB.Changed()
+    Settings.OpenToCategory(category:GetID())
 end
 
 StaticPopupDialogs.ACTIONBARS_NEW = {
@@ -27,8 +30,8 @@ StaticPopupDialogs.ACTIONBARS_NEW = {
     hasEditBox = 1, timeout = 0, whileDead = 1, hideOnEscape = 1,
     OnShow = function() _G[this:GetName() .. "EditBox"]:SetFocus() end,
     -- Returning true keeps the popup open, so an empty name can be typed again.
-    OnAccept = function() return not Save(_G[this:GetParent():GetName() .. "EditBox"]:GetText()) end,
-    EditBoxOnEnterPressed = function() if Save(this:GetText()) then this:GetParent():Hide() end end,
+    OnAccept = function() return not FB.Save(_G[this:GetParent():GetName() .. "EditBox"]:GetText()) end,
+    EditBoxOnEnterPressed = function() if FB.Save(this:GetText()) then this:GetParent():Hide() end end,
     EditBoxOnEscapePressed = function() this:GetParent():Hide() end,
 }
 
@@ -36,31 +39,29 @@ StaticPopupDialogs.ACTIONBARS_DELETE = {
     text = "Delete the profile \"%s\"?",
     button1 = YES, button2 = NO,
     timeout = 0, whileDead = 1, hideOnEscape = 1,
-    OnAccept = function(name) if FB.Delete(name) then Choose() end end,
+    OnAccept = function(name) FB.Delete(name) end,
 }
 
 SettingsRegistrar:AddRegistrant(function()
     local layout
     category, layout = Settings.RegisterVerticalLayoutCategory("ActionBars")
-    chosen = FB.Names()[1] or ""
     -- Not saved: the page only points at a profile. Defaults leaves it.
-    local function Get() return chosen end
     profile = Settings.RegisterProxySetting(category, "ActionBars_Profile", Settings.VarType.String,
-        "Profile", Get, Get, function(name) chosen = name end)
+        "Profile", Chosen, Chosen, function(name) chosen = name end)
     local list = Settings.CreateDropdown(category, profile, function()
-        local choices = Settings.CreateControlTextContainer()
-        for _, name in ipairs(FB.Names()) do choices:Add(name, name) end
-        if chosen == "" then choices:Add("", "No profiles yet") end
+        local choices, current = Settings.CreateControlTextContainer(), FB.Current()
+        for _, name in ipairs(FB.Names()) do choices:Add(name, name == current and name .. " (in use)" or name) end
+        if Chosen() == "" then choices:Add("", "No profiles yet") end
         return choices:GetData()
-    end, "The profile the three buttons below act on.")
-    local function Picked() return chosen ~= "" end
+    end, "The profile the three buttons below act on. It opens on the profile in use: the last one loaded or saved.")
+    local function Picked() return Chosen() ~= "" end
     for _, row in ipairs({
-        CreateSettingsButtonInitializer("Load", "Load", function() FB.Load(chosen) end,
+        CreateSettingsButtonInitializer("Load", "Load", function() FB.Load(Chosen()) end,
             "Put this profile's buttons on your action bars.", false),
-        CreateSettingsButtonInitializer("Save over it", "Save", function() Save(chosen) end,
+        CreateSettingsButtonInitializer("Save over it", "Save", function() FB.Save(Chosen()) end,
             "Replace this profile with the buttons on your bars now.", false),
         CreateSettingsButtonInitializer("Delete", "Delete",
-            function() StaticPopup_Show("ACTIONBARS_DELETE", chosen, nil, chosen) end,
+            function() StaticPopup_Show("ACTIONBARS_DELETE", Chosen(), nil, Chosen()) end,
             "Delete this profile. You are asked first.", false),
     }) do
         row:SetParentInitializer(list, Picked)
@@ -69,6 +70,11 @@ SettingsRegistrar:AddRegistrant(function()
     layout:AddInitializer(CreateSettingsButtonInitializer("New profile", "Save bars as...",
         function() StaticPopup_Show("ACTIONBARS_NEW") end,
         "Save the buttons on your bars under a new name.", true))
+    local minimap = Settings.RegisterAddOnSetting(category, "ActionBars_minimap", "minimap", db, Bool,
+        "Minimap button", FB.DEFAULTS.minimap)
+    minimap:SetValueChangedCallback(FB.MinimapButton)
+    Settings.CreateCheckbox(category, minimap,
+        "A button on the minimap: click it to load, save or delete a profile, right-click it for this page.")
 
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Bars"))
     local function Slider(cat, variable, key, tbl, name, default, low, high, step, tooltip, changed)
@@ -132,7 +138,13 @@ SettingsRegistrar:AddRegistrant(function()
     end
 end)
 
-SLASH_ACTIONBARS1 = "/fbars"
-SlashCmdList.ACTIONBARS = function()
-    if category then Settings.OpenToCategory(category:GetID()) end
+-- /ab opens the page; /ab load <name> and /ab save <name> work in a macro.
+SLASH_ACTIONBARS1, SLASH_ACTIONBARS2, SLASH_ACTIONBARS3 = "/ab", "/actionbars", "/fbars"
+SlashCmdList.ACTIONBARS = function(text)
+    local word, name = string.match(text or "", "^%s*(%S*)%s*(.-)%s*$")
+    word = string.lower(word)
+    if word == "load" then FB.Load(name)
+    elseif word == "save" then FB.Save(name)
+    elseif word == "" then FB.Open()
+    else FB.Print("/ab opens the page. /ab load <name> and /ab save <name> load or save a profile.") end
 end

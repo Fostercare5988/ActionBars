@@ -14,7 +14,7 @@ db.bars = db.bars or {} -- [bar key] = its layout
 -- The page's switches, and how many extra bars there are. Filled in here, since the
 -- bars are drawn before the Settings window registers the page.
 FB.DEFAULTS = { hideGryphons = true, floating = true, shortMain = true, reagents = true,
-    hideStanceBar = true, extraBars = 1 }
+    hideStanceBar = true, extraBars = 1, minimap = true }
 for key, value in pairs(FB.DEFAULTS) do
     if db[key] == nil then db[key] = value end
 end
@@ -24,6 +24,34 @@ local waiting -- slot -> saved item, while an item a load wanted is not in the b
 local listener = CreateFrame("Frame")
 
 function FB.Print(text) DEFAULT_CHAT_FRAME:AddMessage("|cffff9e38ActionBars:|r " .. text) end
+
+-- After a load, save or delete; Page.lua puts its list back on the profile in use.
+function FB.Changed() end
+
+-- The profile in use (db.current): the last one loaded or saved, here or by
+-- Brainwasher. Before the first, the one most of the bars' buttons match.
+function FB.Current()
+    if db.profiles[db.current] then return db.current end
+    local best, most = nil, 0
+    for _, name in ipairs(FB.Names()) do
+        local same, actions = 0, db.profiles[name].actions
+        for slot = 1, SLOTS do
+            local action, kind, id = actions[slot], GetActionInfo(slot)
+            if action and kind == action.kind
+                and (action.id or action.name) == (kind == "macro" and GetMacroInfo(id) or id) then
+                same = same + 1
+            end
+        end
+        if same > most then best, most = name, same end
+    end
+    db.current = best
+    return best
+end
+
+local function InUse(name)
+    db.current = name
+    FB.Changed()
+end
 
 local function Label(action)
     if action.kind == "spell" then return GetSpellInfo(action.id) or "spell " .. action.id end
@@ -56,6 +84,7 @@ function FB.Save(name)
     for slot = 1, SLOTS do profile.actions[slot] = Read(slot) end
     db.profiles[name] = profile
     FB.Print((old and "Saved over \"" or "Saved \"") .. name .. "\".")
+    InUse(name)
     return name
 end
 
@@ -63,6 +92,7 @@ function FB.Delete(name)
     if not db.profiles[name] then return false end
     db.profiles[name] = nil
     FB.Print("Deleted \"" .. name .. "\".")
+    InUse(db.current ~= name and db.current or nil)
     return true
 end
 
@@ -205,6 +235,7 @@ function FB.Load(name)
         .. " changed.")
     if waits then FB.Print("Placed when they reach your bags: " .. table.concat(missing, ", ") .. ".") end
     if #skipped > 0 then FB.Print("Left as they were: " .. table.concat(skipped, ", ") .. ".") end
+    InUse(name)
     return true
 end
 

@@ -24,12 +24,20 @@ on them.
   setting.
 - **Profiles:** save what is on every bar under a name and load it again, also
   from Brainwasher when a talent spec changes. An item not in your bags yet is
-  placed when it arrives.
+  placed when it arrives. The profile in use (the last one loaded or saved) is
+  marked, and the settings page opens on it.
+- **Minimap button:** click it for your profiles: load one (the one in use is
+  ticked), save your bars as a new profile, save over the one in use, or delete
+  one (you are asked first). Right-click opens the settings; drag it round the
+  minimap. A switch on the settings page hides it.
 - **Layout:** per bar shown, size, buttons per row, spacing and empty buttons;
   Move bars drags them. Hide the gryphons, the bar art, the bag and menu buttons
   and the stance bar.
 
-Everything is on its page in AddOn Options; `/fbars` opens it.
+Everything is on its page in AddOn Options. Chat commands (they work in macros too):
+
+- `/ab` opens the page (`/actionbars` and `/fbars` do the same).
+- `/ab load <name>` loads a profile, `/ab save <name>` saves your bars under that name.
 
 ## Requirements
 
