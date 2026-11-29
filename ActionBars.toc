@@ -2,7 +2,8 @@
 ## Title: |cffff9e38ActionBars|r |cffffd6a8[Fostercare5988]|r
 ## Notes: Your action bars, up to ten extra bars, and profiles of their buttons
 ## Author: Fostercare5988
-## Version: 1.2.0
+## Version: 1.2.1
+## IconTexture: Interface\AddOns\ActionBars\media\ActionBars-Icon
 ## SavedVariablesPerCharacter: ActionBarsDB
 ## LoadSavedVariablesFirst: 1
 Profiles.lua
