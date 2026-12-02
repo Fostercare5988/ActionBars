@@ -44,7 +44,6 @@ local function Usable(b)
 end
 
 local function Cooldown(b)
-    -- The spellbook's numbers: C_Spell.GetSpellCooldown makes a table per call.
     if b.book then
         return FB.Cooldown(b, GetSpellCooldown(b.book, "spell"))
     elseif b.item then
