@@ -98,7 +98,6 @@ SettingsRegistrar:AddRegistrant(function()
         { "hideGryphons", "Hide Gryphons", "No gryphons at the ends of the main bar." },
         { "floating", "Floating Actionbar", "No bar art: buttons with a thin frame, flat XP and reputation bars." },
         { "shortMain", "Reduced Actionbar Size", "No bag and menu buttons; the XP bar as wide as the main bar." },
-        { "reagents", "Reagent Counter", "How many casts your reagents allow, on spells that use them." },
         { "hideStanceBar", "Hide Stealth / Stance Bar", "No stance, form or stealth bar." },
     }) do
         local key = switch[1]

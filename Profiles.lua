@@ -13,10 +13,15 @@ db.bars = db.bars or {} -- [bar key] = its layout
 
 -- The page's switches, and how many extra bars there are. Filled in here, since the
 -- bars are drawn before the Settings window registers the page.
-FB.DEFAULTS = { hideGryphons = true, floating = true, shortMain = true, reagents = true,
+FB.DEFAULTS = { hideGryphons = true, floating = true, shortMain = true,
     hideStanceBar = true, extraBars = 1, minimap = true }
 for key, value in pairs(FB.DEFAULTS) do
     if db[key] == nil then db[key] = value end
+end
+-- A saved key nothing owns goes, so a retired switch needs no line of its own (KP-64).
+local OWNED = { profiles = true, free = true, bars = true, current = true, minimapAngle = true }
+for key in pairs(db) do
+    if FB.DEFAULTS[key] == nil and not OWNED[key] then db[key] = nil end
 end
 
 local SLOTS, MACROS = 120, 36

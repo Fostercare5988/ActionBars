@@ -5,7 +5,6 @@
 local _, FB = ...
 if not FB.Load then return end
 
-local db = ActionBarsDB
 local buttons, bySlot = {}, {} -- every slot button; slot -> { [button] = true }
 local NONE = {} -- a slot no button shows
 local attacking -- between PLAYER_ENTER_COMBAT and PLAYER_LEAVE_COMBAT (auto-attack)
@@ -18,25 +17,27 @@ local function MainSlot(i)
     return i + (CURRENT_ACTIONBAR_PAGE - 1) * 12
 end
 
--- An item's count; with Reagent Counter, how many casts the reagents allow.
+-- An item's count, or how many casts a spell's reagents allow.
 local function Count(b)
     local slot, text = b.slot, ""
     if IsConsumableAction(slot) then
         text = GetActionCount(slot)
-    elseif db.reagents and not IsItemAction(slot) then
+    elseif not IsItemAction(slot) then
         local spell = C_ActionBar.GetSpell(slot)
         if spell ~= 0 and IsConsumableSpell(spell) then
             local casts = C_Spell.GetSpellCastCount(spell)
             text = casts > 999 and "*" or casts
         end
     end
-    b.count:SetText(text)
+    FB.Count(b, text)
 end
 
+-- The checked look; a click flips it by itself, so OnClick forgets what was written.
 local function State(b)
     local slot = b.slot
     local current, repeating = IsCurrentAction(slot), IsAutoRepeatAction(slot)
-    b:SetChecked(current or repeating)
+    local lit = (current or repeating) and true or false
+    if b.lit ~= lit then b.lit = lit; b:SetChecked(lit) end
     FB.Flash(b, repeating or (attacking and current and IsAttackAction(slot)))
 end
 
@@ -92,6 +93,7 @@ local function OnClick()
         if MacroFrame_SaveMacro then MacroFrame_SaveMacro() end
         UseAction(this.slot, 1)
     end
+    this.lit = nil
     State(this)
 end
 

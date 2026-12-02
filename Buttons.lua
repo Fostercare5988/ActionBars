@@ -115,6 +115,11 @@ function FB.Usable(b, usable, noMana)
     else b.icon:SetVertexColor(0.4, 0.4, 0.4) end
 end
 
+-- The count: written only when it changes (bag and inventory events redraw every button).
+function FB.Count(b, text)
+    if b.shownCount ~= text then b.shownCount = text; b.count:SetText(text) end
+end
+
 -- inRange: false is out of range (a red key, or a red dot without a key);
 -- true or nil (no check) is grey.
 function FB.Range(b, inRange)

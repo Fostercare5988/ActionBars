@@ -43,9 +43,10 @@ local function Usable(b)
     else FB.Usable(b, true) end
 end
 
+local cd = {} -- filled by C_Spell.GetSpellCooldown's buf: no table per call
 local function Cooldown(b)
-    if b.book then
-        return FB.Cooldown(b, GetSpellCooldown(b.book, "spell"))
+    if b.spell and C_Spell.GetSpellCooldown(b.spell, cd) then
+        return FB.Cooldown(b, cd.startTime, cd.duration, cd.isEnabled and 1 or 0)
     elseif b.item then
         return FB.Cooldown(b, C_Container.GetItemCooldown(b.item))
     end
@@ -58,11 +59,11 @@ local function Count(b)
     local text = ""
     if b.item and IsConsumableItem(b.item) then
         text = C_Item.GetItemCount(b.item)
-    elseif b.spell and db.reagents and IsConsumableSpell(b.spell) then
+    elseif b.spell and IsConsumableSpell(b.spell) then
         local casts = C_Spell.GetSpellCastCount(b.spell)
         text = casts > 999 and "*" or casts
     end
-    b.count:SetText(text)
+    FB.Count(b, text)
 end
 
 -- Where a free button's range comes from. ClassicAPI gives two events: a
@@ -159,7 +160,6 @@ local function Draw(b)
     FB.Icon(b, a and (Icon(a) or "Interface\\Icons\\INV_Misc_QuestionMark")) -- an item not cached yet
     b.label:SetText(a and a.kind == "macro" and a.name or "")
     b.spell = a and SpellOf(a)
-    b.book = b.spell and FindSpellBookSlotByID(b.spell)
     Equipped(b)
     Usable(b)
     Cooldown(b)
@@ -182,8 +182,7 @@ local function Use(b)
     local a = b.action
     if not a then return end
     if a.kind == "spell" then
-        local name, rank = GetSpellInfo(a.id)
-        if name then CastSpellByName(rank and rank ~= "" and name .. "(" .. rank .. ")" or name) end
+        CastSpellByID(a.id) -- the saved rank (### CastSpellByID)
     elseif a.kind == "item" then
         C_Item.UseItemByName(a.id)
     elseif a.kind == "macro" then
@@ -274,7 +273,8 @@ events:SetScript("OnEvent", function()
     elseif event == "PLAYER_TARGET_CHANGED" then
         Each(Usable)
         Range()
-    elseif event == "UNIT_POWER_UPDATE" then
+    elseif event == "ACTIONBAR_UPDATE_USABLE" or event == "PLAYER_AURAS_CHANGED" then
+        -- The stock buttons' cue (ActionButton.lua:140-145, 325-334): power, stance, procs.
         Each(Usable)
     else -- the spellbook, the macros or the sets changed
         Each(Draw)
@@ -293,10 +293,9 @@ function FB.FreeButton(bar, i)
         for _, name in ipairs({ "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN", "BAG_UPDATE_DELAYED",
             "PLAYER_TARGET_CHANGED", "SPELLS_CHANGED", "UPDATE_MACROS", "EQUIPMENT_SETS_CHANGED",
             "ACTION_RANGE_CHECK_UPDATE", "PLAYER_SWING_RANGE_UPDATE", "ACTIONBAR_SLOT_CHANGED",
-            "PLAYER_EQUIPMENT_CHANGED" }) do
+            "PLAYER_EQUIPMENT_CHANGED", "ACTIONBAR_UPDATE_USABLE", "PLAYER_AURAS_CHANGED" }) do
             events:RegisterEvent(name)
         end
-        events:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
     end
     free[#free + 1] = b
     local row = db.free[bar.free]
