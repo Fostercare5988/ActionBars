@@ -25,6 +25,14 @@ FB.Countdown = countdown
 
 local EDGE = { edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12 }
 
+-- The icon's colour: usable, blue without mana, grey unusable (ActionButton_UpdateUsable),
+-- and red out of range while the Red Out Of Range switch is on. Written only when it changes.
+local TINT = { { 1, 1, 1 }, { 0.5, 0.5, 1 }, { 0.4, 0.4, 0.4 }, { 0.8, 0.1, 0.1 } }
+local function Tint(b)
+    local tint = db.redRange and b.inRange == false and 4 or b.usable or 1
+    if b.tint ~= tint then b.tint = tint; b.icon:SetVertexColor(unpack(TINT[tint])) end
+end
+
 -- Floating Actionbar: a thin grey frame round a cropped icon; else the stock quickslot.
 function FB.Style(b)
     if db.floating then
@@ -32,6 +40,7 @@ function FB.Style(b)
     else
         b.edge:Hide(); b.normal:SetAlpha(1); b.icon:SetTexCoord(0, 1, 0, 1)
     end
+    Tint(b) -- the Red Out Of Range switch, too
 end
 
 -- The tooltip of the button under the cursor. The engine tells when it shows
@@ -105,14 +114,9 @@ function FB.Icon(b, texture)
     FB.Grid(b)
 end
 
--- Writes only a change: the free buttons hear every power tick.
 function FB.Usable(b, usable, noMana)
-    local state = usable and 1 or noMana and 2 or 3
-    if b.usable == state then return end
-    b.usable = state
-    if usable then b.icon:SetVertexColor(1, 1, 1)
-    elseif noMana then b.icon:SetVertexColor(0.5, 0.5, 1)
-    else b.icon:SetVertexColor(0.4, 0.4, 0.4) end
+    b.usable = usable and 1 or noMana and 2 or 3
+    Tint(b)
 end
 
 -- The count: written only when it changes (bag and inventory events redraw every button).
@@ -129,6 +133,7 @@ function FB.Range(b, inRange)
     elseif inRange == false then b.hotkey:SetText(RANGE_INDICATOR)
     else b.hotkey:SetText("") end
     if inRange == false then b.hotkey:SetVertexColor(1, 0.1, 0.1) else b.hotkey:SetVertexColor(0.6, 0.6, 0.6) end
+    Tint(b)
 end
 
 function FB.SetKey(b, key)

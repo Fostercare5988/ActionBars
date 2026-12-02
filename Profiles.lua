@@ -14,7 +14,7 @@ db.bars = db.bars or {} -- [bar key] = its layout
 -- The page's switches, and how many extra bars there are. Filled in here, since the
 -- bars are drawn before the Settings window registers the page.
 FB.DEFAULTS = { hideGryphons = true, floating = true, shortMain = true,
-    hideStanceBar = true, extraBars = 1, minimap = true }
+    hideStanceBar = true, redRange = true, extraBars = 1, minimap = true }
 for key, value in pairs(FB.DEFAULTS) do
     if db[key] == nil then db[key] = value end
 end

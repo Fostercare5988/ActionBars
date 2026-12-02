@@ -99,6 +99,7 @@ SettingsRegistrar:AddRegistrant(function()
         { "floating", "Floating Actionbar", "No bar art: buttons with a thin frame, flat XP and reputation bars." },
         { "shortMain", "Reduced Actionbar Size", "No bag and menu buttons; the XP bar as wide as the main bar." },
         { "hideStanceBar", "Hide Stealth / Stance Bar", "No stance, form or stealth bar." },
+        { "redRange", "Red Out Of Range", "An icon turns red while your target is out of its range." },
     }) do
         local key = switch[1]
         Checkbox(category, "ActionBars_" .. key, key, db, switch[2], FB.DEFAULTS[key], switch[3], function()
