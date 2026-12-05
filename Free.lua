@@ -4,7 +4,6 @@
 -- the cursor (### GetCursorInfo()). Cooldown, usable state and counts come by
 -- event; only the range has none (the GAP below).
 local _, FB = ...
-if not FB.Load then return end
 
 local db = ActionBarsDB
 local free = {} -- every free button

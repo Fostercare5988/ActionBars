@@ -3,7 +3,6 @@
 -- native Cooldown that counts down, and the stock colours for usable, range,
 -- key and flash (ActionButton.lua). Doc headings are ClassicAPI's docs/API.md.
 local _, FB = ...
-if not FB.Load then return end
 
 local db = ActionBarsDB
 FB.buttons = {}

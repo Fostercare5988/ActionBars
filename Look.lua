@@ -3,7 +3,6 @@
 -- XP and reputation bars, the bags and menu, and the pet and stance bars
 -- (FrameXML MainMenuBar.xml, PetActionBarFrame.xml:70, BonusActionBarFrame.xml:203).
 local _, FB = ...
-if not FB.Load then return end
 
 local db = ActionBarsDB
 local hidden = FB.hidden

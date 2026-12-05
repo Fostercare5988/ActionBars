@@ -2,7 +2,6 @@
 -- bars: first on the slot pages the class never pages to, then free bars past
 -- slot 120 (Free.lua). Layout, Move bars and the keys.
 local _, FB = ...
-if not FB.Load then return end
 
 local db = ActionBarsDB
 FB.MAX_EXTRA = 10

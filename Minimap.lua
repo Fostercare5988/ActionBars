@@ -2,7 +2,6 @@
 -- delete); right-click: the page; drag: round the minimap, the angle saved per
 -- character. AutoLazy's tray takes it in like any other minimap button.
 local _, FB = ...
-if not FB.Load then return end
 
 local db = ActionBarsDB
 local RADIUS, ANGLE = 80, 160 -- UNVERIFIED with a square minimap (Tweaks): there the tray holds it

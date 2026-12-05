@@ -1,7 +1,6 @@
 -- The ActionBars page in ClassicAPI's Settings window (AddOn Options, or
 -- /ab): the profiles, the extra bars, the look; and a Layout page per bar.
 local _, FB = ...
-if not FB.Load then return end -- no ClassicAPI: Profiles.lua said so
 
 local db = ActionBarsDB
 local Bool, Number = Settings.VarType.Boolean, Settings.VarType.Number

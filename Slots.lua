@@ -3,7 +3,6 @@
 -- ACTION_USABLE_CHANGED and ACTION_RANGE_CHECK_UPDATE for the slots named
 -- (### C_ActionBar.EnableActionRangeCheck). No button has an OnUpdate.
 local _, FB = ...
-if not FB.Load then return end
 
 local buttons, bySlot = {}, {} -- every slot button; slot -> { [button] = true }
 local NONE = {} -- a slot no button shows
