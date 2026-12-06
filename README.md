@@ -24,8 +24,9 @@ on them.
   game's own cooldown sweep. They follow the game's `countdownForCooldowns`
   setting.
 - **Profiles:** save what is on every bar under a name and load it again, also
-  from Brainwasher when a talent spec changes. An item not in your bags yet is
-  placed when it arrives. The profile in use (the last one loaded or saved) is
+  from Brainwasher when a talent spec changes. An item you have none of is
+  moved from another button that holds it, or else placed when it reaches your
+  bags. The profile in use (the last one loaded or saved) is
   marked, and the settings page opens on it.
 - **Minimap button:** click it for your profiles: load one (the one in use is
   ticked), save your bars as a new profile, save over the one in use, or delete

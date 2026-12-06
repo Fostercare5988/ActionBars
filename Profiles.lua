@@ -179,6 +179,37 @@ end
 
 local function Empty(slot) PickupAction(slot); ClearCursor() end
 
+local function IsItem(action, itemID) return action and action.kind == "item" and action.id == itemID end
+
+-- GAP: C_Item.PickupItem(itemID) should pick up an item you have none of, as the
+-- modern client's does; then this goes and every item is placed. Until then such
+-- an item is taken from a slot that holds it and that the profile changes anyway:
+-- a button picked up off a bar keeps the item's ID (Cursor.md, GetCursorInfo).
+-- What was in its new slot goes where it was, so it can be taken in turn.
+local function Borrow(actions)
+    local moved = 0
+    for slot = 1, SLOTS do
+        local want, kind, id = actions[slot], GetActionInfo(slot)
+        if want and want.kind == "item" and not (kind == "item" and id == want.id)
+            and C_Item.GetItemCount(want.id) == 0 then
+            for from = 1, SLOTS do
+                local fromKind, fromID = GetActionInfo(from)
+                if fromKind == "item" and fromID == want.id and not IsItem(actions[from], want.id) then
+                    PickupAction(from)
+                    PlaceAction(slot)
+                    if GetCursorInfo() then PlaceAction(from) end
+                    ClearCursor()
+                    moved = moved + 1
+                    -- The load counts what it changes there, not a slot left empty.
+                    if not actions[from] and not GetActionInfo(from) then moved = moved + 1 end
+                    break
+                end
+            end
+        end
+    end
+    return moved
+end
+
 -- Listens only while a slot waits (BAG_UPDATE_DELAYED: once per frame).
 local function Wait(slots)
     waiting = slots
@@ -210,7 +241,7 @@ function FB.Load(name)
     -- Buttons are placed with the cursor (InCombatLockdown is always false here).
     if UnitAffectingCombat("player") then FB.Print("Leave combat to load a profile."); return false end
     if GetCursorInfo() then FB.Print("Empty the cursor to load a profile."); return false end
-    local macros, changed, missing, skipped, waits = Macros(), 0, {}, {}, nil
+    local macros, changed, missing, skipped, waits = Macros(), Borrow(profile.actions), {}, {}, nil
     for slot = 1, SLOTS do
         local action, kind, id = profile.actions[slot], GetActionInfo(slot)
         if not action then
