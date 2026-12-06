@@ -1,5 +1,5 @@
 -- ActionBars: profiles, the buttons on the action bars saved under a name
--- and put back later. Doc headings are ClassicAPI's docs/API.md.
+-- and put back later. Doc headings are ClassicAPI's docs/api.
 if not CLASSIC_API_VERSION then
     error("ActionBars needs ClassicAPI.", 0)
 end

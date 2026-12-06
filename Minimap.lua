@@ -24,7 +24,7 @@ end
 
 local function InUse(name) return name == FB.Current() end
 
--- The menu (API.md, Menus and dropdowns): every profile, the one in use ticked and a
+-- The menu (XMLUtil.md, Menus and dropdowns): every profile, the one in use ticked and a
 -- click loads one; then save as new, save over the one in use, delete (asks first).
 local function Menu(_, root)
     local names, current = FB.Names(), FB.Current()
