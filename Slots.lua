@@ -19,7 +19,10 @@ end
 -- An item's count, or how many casts a spell's reagents allow.
 local function Count(b)
     local slot, text = b.slot, ""
-    if IsConsumableAction(slot) then
+    local waits = not HasAction(slot) and FB.Waits(slot)
+    if waits then
+        if IsConsumableItem(waits) then text = 0 end
+    elseif IsConsumableAction(slot) then
         text = GetActionCount(slot)
     elseif not IsItemAction(slot) then
         local spell = C_ActionBar.GetSpell(slot)
@@ -42,16 +45,25 @@ end
 
 local function Border(b) FB.Equipped(b, IsEquippedAction(b.slot)) end
 
-local function Tooltip(b) return GameTooltip:SetAction(b.slot) end
+local function Tooltip(b)
+    local waits = not HasAction(b.slot) and FB.Waits(b.slot)
+    if not waits then return GameTooltip:SetAction(b.slot) end
+    GameTooltip:SetHyperlink("item:" .. waits)
+    GameTooltip:Show()
+end
 
 local function Loss(b) FB.Loss(b, C_ActionBar.GetSpell(b.slot)) end
 
+-- A slot that waits for an item shows it, greyed, as the game shows an item
+-- with none left (Profiles.lua, FB.Waits).
 local function Draw(b)
     local slot = b.slot
-    FB.Icon(b, HasAction(slot) and GetActionTexture(slot) or nil)
+    local waits = not HasAction(slot) and FB.Waits(slot)
+    FB.Icon(b, waits and (C_Item.GetItemIconByID(waits) or "Interface\\Icons\\INV_Misc_QuestionMark")
+        or HasAction(slot) and GetActionTexture(slot) or nil)
     b.label:SetText(GetActionText(slot))
     Border(b)
-    FB.Usable(b, IsUsableAction(slot))
+    FB.Usable(b, not waits and IsUsableAction(slot))
     if b.has then FB.Cooldown(b, GetActionCooldown(slot)); Loss(b) end
     Count(b)
     State(b)
@@ -86,7 +98,9 @@ end
 
 -- The stock button's scripts (ActionBarFrame.xml:12-45), with the action bar lock.
 local function OnClick()
-    if IsShiftKeyDown() then
+    if IsShiftKeyDown() and arg1 == "RightButton" and not HasAction(this.slot) and FB.Unwait(this.slot) then
+        for b in pairs(bySlot[this.slot]) do Draw(b) end
+    elseif IsShiftKeyDown() then
         PickupAction(this.slot)
     else
         if MacroFrame_SaveMacro then MacroFrame_SaveMacro() end

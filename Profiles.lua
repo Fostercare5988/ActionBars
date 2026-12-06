@@ -19,16 +19,28 @@ for key, value in pairs(FB.DEFAULTS) do
     if db[key] == nil then db[key] = value end
 end
 -- A saved key nothing owns goes, so a retired switch needs no line of its own (KP-64).
-local OWNED = { profiles = true, free = true, bars = true, current = true, minimapAngle = true }
+local OWNED = { profiles = true, free = true, bars = true, current = true, minimapAngle = true,
+    waiting = true }
 for key in pairs(db) do
     if FB.DEFAULTS[key] == nil and not OWNED[key] then db[key] = nil end
 end
 
 local SLOTS, MACROS = 120, 36
-local waiting -- slot -> saved item, while an item a load wanted is not in the bags
 local listener = CreateFrame("Frame")
 
 function FB.Print(text) DEFAULT_CHAT_FRAME:AddMessage("|cffff9e38ActionBars:|r " .. text) end
+
+-- The item an empty slot waits for (db.waiting: slot -> item ID, kept over a
+-- logout). Its button shows it as the game shows an item with none left.
+function FB.Waits(slot) return db.waiting and db.waiting[slot] end
+
+-- What a slot holds (GetActionInfo), an item that waits for it included.
+local function Info(slot)
+    local kind, id = GetActionInfo(slot)
+    if kind then return kind, id end
+    local item = FB.Waits(slot)
+    if item then return "item", item end
+end
 
 -- After a load, save or delete; Page.lua puts its list back on the profile in use.
 function FB.Changed() end
@@ -41,7 +53,7 @@ function FB.Current()
     for _, name in ipairs(FB.Names()) do
         local same, actions = 0, db.profiles[name].actions
         for slot = 1, SLOTS do
-            local action, kind, id = actions[slot], GetActionInfo(slot)
+            local action, kind, id = actions[slot], Info(slot)
             if action and kind == action.kind
                 and (action.id or action.name) == (kind == "macro" and GetMacroInfo(id) or id) then
                 same = same + 1
@@ -69,7 +81,7 @@ end
 -- What a slot holds (GetActionInfo); nil for an empty slot. Spells and items
 -- by ID, so by rank; macros by name and text, since their indexes move.
 local function Read(slot)
-    local kind, id = GetActionInfo(slot)
+    local kind, id = Info(slot)
     if kind == "macro" then
         local name, _, body = GetMacroInfo(id)
         return { kind = kind, name = name, body = body }
@@ -185,7 +197,8 @@ local function IsItem(action, itemID) return action and action.kind == "item" an
 -- modern client's does; then this goes and every item is placed. Until then such
 -- an item is taken from a slot that holds it and that the profile changes anyway:
 -- a button picked up off a bar keeps the item's ID (Cursor.md, GetCursorInfo).
--- What was in its new slot goes where it was, so it can be taken in turn.
+-- What was in its new slot goes where it was, so it can be taken in turn. An
+-- item on no slot is shown on its button until it arrives (FB.Waits).
 local function Borrow(actions)
     local moved = 0
     for slot = 1, SLOTS do
@@ -212,27 +225,46 @@ end
 
 -- Listens only while a slot waits (BAG_UPDATE_DELAYED: once per frame).
 local function Wait(slots)
-    waiting = slots
+    db.waiting = slots
     if slots then
         listener:RegisterEvent("BAG_UPDATE_DELAYED")
         listener:RegisterEvent("PLAYER_REGEN_ENABLED")
+        listener:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
     else
         listener:UnregisterAllEvents()
     end
 end
+if db.waiting then Wait(db.waiting) end
 
--- An item that arrived goes to its slot, unless the player filled the slot.
+-- Shift-right-click on a waiting button: it waits no more.
+function FB.Unwait(slot)
+    if not FB.Waits(slot) then return false end
+    db.waiting[slot] = nil
+    if next(db.waiting) == nil then Wait(nil) end
+    return true
+end
+
+-- A slot that gets a button ends its wait (the player's, or the item placed).
+local function Filled(slot)
+    if FB.Waits(slot) and GetActionInfo(slot) then FB.Unwait(slot) end
+end
+
+-- An item that arrived goes to its slot.
 listener:SetScript("OnEvent", function()
-    if not waiting or UnitAffectingCombat("player") or GetCursorInfo() then return end
-    for slot, action in pairs(waiting) do
-        if GetActionInfo(slot) then
-            waiting[slot] = nil
-        elseif C_Item.GetItemCount(action.id) > 0 and Put(slot, "item", action.id) then
-            waiting[slot] = nil
-            FB.Print("Placed " .. Label(action) .. ".")
-        end
+    if event == "ACTIONBAR_SLOT_CHANGED" then
+        if arg1 ~= 0 then return Filled(arg1) end
+        for slot in pairs(db.waiting) do Filled(slot) end
+        return
     end
-    if next(waiting) == nil then Wait(nil) end
+    if UnitAffectingCombat("player") or GetCursorInfo() then return end
+    for slot, id in pairs(db.waiting) do
+        Filled(slot)
+        if FB.Waits(slot) and C_Item.GetItemCount(id) > 0 and Put(slot, "item", id) then
+            FB.Unwait(slot)
+            FB.Print("Placed " .. (GetItemInfo(id) or "item " .. id) .. ".")
+        end
+        if not db.waiting then return end
+    end
 end)
 
 function FB.Load(name)
@@ -253,10 +285,10 @@ function FB.Load(name)
                     if Put(slot, action.kind, source) then changed = changed + 1
                     else skipped[#skipped + 1] = Label(action) .. " (item is locked)" end
                 elseif action.kind == "item" then
-                    -- Potions run out: the slot is filled when the item arrives.
+                    -- Potions run out: the button shows it until the item arrives.
                     if kind then Empty(slot); changed = changed + 1 end
                     waits = waits or {}
-                    waits[slot] = action
+                    waits[slot] = action.id
                     missing[#missing + 1] = Label(action)
                 else
                     skipped[#skipped + 1] = Label(action) .. " (" .. why .. ")"
@@ -267,9 +299,10 @@ function FB.Load(name)
     -- A profile from before the free bars leaves them as they are.
     if profile.free then changed = changed + FB.LoadFree(profile.free) end
     Wait(waits) -- this load decided every slot: earlier waits are over
+    FB.Redraw()
     FB.Print("Loaded \"" .. name .. "\": " .. changed .. (changed == 1 and " button" or " buttons")
         .. " changed.")
-    if waits then FB.Print("Placed when they reach your bags: " .. table.concat(missing, ", ") .. ".") end
+    if waits then FB.Print("Shown until they reach your bags: " .. table.concat(missing, ", ") .. ".") end
     if #skipped > 0 then FB.Print("Left as they were: " .. table.concat(skipped, ", ") .. ".") end
     InUse(name)
     return true
