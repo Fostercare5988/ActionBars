@@ -193,22 +193,28 @@ watcher:SetScript("OnEvent", function()
     end
 end)
 
--- Auto-attack and auto-shot: one timer for every flashing button, only while one flashes.
-local flashing, ticker = {}, nil
-local function Blink()
-    for b in pairs(flashing) do
-        if b.flash:IsShown() then b.flash:Hide() else b.flash:Show() end
+-- Auto-attack and auto-shot: the stock blink (ActionButton.lua: ATTACK_BUTTON_FLASH_TIME
+-- lit, as long dark), played by the engine (### AnimationGroup): no Lua runs while it blinks.
+local function Blink(flash)
+    local blink = flash:CreateAnimationGroup()
+    blink:SetLooping("REPEAT")
+    for order, alpha in ipairs({ 1, 0 }) do
+        local step = blink:CreateAnimation("Alpha")
+        step:SetFromAlpha(alpha); step:SetToAlpha(alpha)
+        step:SetDuration(ATTACK_BUTTON_FLASH_TIME); step:SetOrder(order)
     end
+    return blink
 end
 
 function FB.Flash(b, on)
+    on = on and true or false
+    if (b.blinking or false) == on then return end
+    b.blinking = on
     if on then
-        flashing[b] = true
-        if not ticker then ticker = C_Timer.NewTicker(0.4, Blink) end -- ATTACK_BUTTON_FLASH_TIME
-    elseif flashing[b] then
-        flashing[b] = nil
-        b.flash:Hide()
-        if next(flashing) == nil then ticker:Cancel(); ticker = nil end
+        b.blink = b.blink or Blink(b.flash)
+        b.flash:Show(); b.blink:Play()
+    else
+        b.blink:Stop(); b.flash:Hide()
     end
 end
 
