@@ -66,7 +66,7 @@ function FB.Unhover()
     if refresh then refresh:Cancel(); refresh = nil end
 end
 
-local function OnEnter() FB.Hover(this) end
+local function OnEnter(self) FB.Hover(self) end
 local function OnLeave() FB.Unhover() end
 
 function FB.NewButton(name, parent)

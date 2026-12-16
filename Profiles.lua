@@ -250,9 +250,9 @@ local function Filled(slot)
 end
 
 -- An item that arrived goes to its slot.
-listener:SetScript("OnEvent", function()
+listener:SetScript("OnEvent", function(_, event, changed)
     if event == "ACTIONBAR_SLOT_CHANGED" then
-        if arg1 ~= 0 then return Filled(arg1) end
+        if changed ~= 0 then return Filled(changed) end
         for slot in pairs(db.waiting) do Filled(slot) end
         return
     end

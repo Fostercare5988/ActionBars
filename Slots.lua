@@ -97,25 +97,25 @@ local function Watch(bar, on)
 end
 
 -- The stock button's scripts (ActionBarFrame.xml:12-45), with the action bar lock.
-local function OnClick()
-    if IsShiftKeyDown() and arg1 == "RightButton" and not HasAction(this.slot) and FB.Unwait(this.slot) then
-        for b in pairs(bySlot[this.slot]) do Draw(b) end
+local function OnClick(self, click)
+    if IsShiftKeyDown() and click == "RightButton" and not HasAction(self.slot) and FB.Unwait(self.slot) then
+        for b in pairs(bySlot[self.slot]) do Draw(b) end
     elseif IsShiftKeyDown() then
-        PickupAction(this.slot)
+        PickupAction(self.slot)
     else
         if MacroFrame_SaveMacro then MacroFrame_SaveMacro() end
-        UseAction(this.slot, 1)
+        UseAction(self.slot, 1)
     end
-    this.lit = nil
-    State(this)
+    self.lit = nil
+    State(self)
 end
 
-local function OnDragStart()
-    if LOCK_ACTIONBAR ~= "1" then PickupAction(this.slot); State(this) end
+local function OnDragStart(self)
+    if LOCK_ACTIONBAR ~= "1" then PickupAction(self.slot); State(self) end
 end
 
-local function OnReceiveDrag()
-    if LOCK_ACTIONBAR ~= "1" then PlaceAction(this.slot); State(this) end
+local function OnReceiveDrag(self)
+    if LOCK_ACTIONBAR ~= "1" then PlaceAction(self.slot); State(self) end
 end
 
 -- A key (ActionBars.Press), as the stock ActionButtonUp.
@@ -159,7 +159,7 @@ end
 local function Cooldown(b) FB.Cooldown(b, GetActionCooldown(b.slot)) end
 
 local events = CreateFrame("Frame")
-events:SetScript("OnEvent", function()
+events:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     if event == "ACTIONBAR_SLOT_CHANGED" then
         if arg1 == 0 then
             for _, b in ipairs(buttons) do Draw(b) end

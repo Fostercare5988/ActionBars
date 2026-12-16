@@ -209,27 +209,27 @@ local function DragOff(b)
     if FB.Pickup(b.action) then Set(b, nil) end
 end
 
-local function OnClick()
-    this:SetChecked(nil)
+local function OnClick(self, click)
+    self:SetChecked(nil)
     if GetCursorInfo() then
-        if LOCK_ACTIONBAR ~= "1" then Take(this) end
-    elseif not this.has then
+        if LOCK_ACTIONBAR ~= "1" then Take(self) end
+    elseif not self.has then
         return
-    elseif IsShiftKeyDown() and arg1 == "RightButton" then
-        Set(this, nil)
+    elseif IsShiftKeyDown() and click == "RightButton" then
+        Set(self, nil)
     elseif IsShiftKeyDown() then
-        DragOff(this)
+        DragOff(self)
     else
-        Use(this)
+        Use(self)
     end
 end
 
-local function OnDragStart()
-    if LOCK_ACTIONBAR ~= "1" and this.has then DragOff(this) end
+local function OnDragStart(self)
+    if LOCK_ACTIONBAR ~= "1" and self.has then DragOff(self) end
 end
 
-local function OnReceiveDrag()
-    if LOCK_ACTIONBAR ~= "1" then Take(this) end
+local function OnReceiveDrag(self)
+    if LOCK_ACTIONBAR ~= "1" then Take(self) end
 end
 
 -- Returns 1 while the tooltip counts a cooldown down (Buttons.lua, FB.Hover).
@@ -250,13 +250,11 @@ local function Each(f)
     end
 end
 
-local function SlotRange(b)
-    if b.rangeSlot == arg1 then FB.Range(b, Answer(arg2, arg3)) end
-end
-
-events:SetScript("OnEvent", function()
+events:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     if event == "ACTION_RANGE_CHECK_UPDATE" then
-        Each(SlotRange)
+        for _, b in ipairs(free) do
+            if b.has and b.rangeSlot == arg1 then FB.Range(b, Answer(arg2, arg3)) end
+        end
     elseif event == "PLAYER_SWING_RANGE_UPDATE" then
         if arg1 == MAINHAND then SwingRange(Answer(arg2, arg3)) end
     elseif event == "ACTIONBAR_SLOT_CHANGED" then -- a spell may have come onto a slot, or left it

@@ -130,8 +130,8 @@ local HANDLE = { bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
     edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
     insets = { left = 2, right = 2, top = 2, bottom = 2 } }
 
-local function Dropped()
-    local bar = this.bar
+local function Dropped(self)
+    local bar = self.bar
     bar.holder:StopMovingOrSizing() -- StartMoving made it the client's to save
     if bar.placed then bar.placed:NotifyUpdate() end
 end
@@ -144,7 +144,7 @@ local function Handle(bar)
     handle:SetBackdrop(HANDLE)
     handle:SetBackdropColor(0.1, 0.3, 0.6, 0.7)
     handle:RegisterForDrag("LeftButton")
-    handle:SetScript("OnDragStart", function() this.bar.holder:StartMoving() end)
+    handle:SetScript("OnDragStart", function(self) self.bar.holder:StartMoving() end)
     handle:SetScript("OnDragStop", Dropped)
     local text = handle:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     text:SetPoint("CENTER", handle, "CENTER", 0, 0)
@@ -205,7 +205,7 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("UPDATE_BINDINGS")
 events:RegisterEvent("CURSOR_CHANGED")
-events:SetScript("OnEvent", function()
+events:SetScript("OnEvent", function(_, event)
     if event == "CURSOR_CHANGED" then
         local dragging = GetCursorInfo() ~= nil
         if dragging ~= FB.dragging then

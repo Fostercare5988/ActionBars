@@ -27,11 +27,11 @@ StaticPopupDialogs.ACTIONBARS_NEW = {
     text = "Save the buttons on your action bars as:",
     button1 = SAVE, button2 = CANCEL,
     hasEditBox = 1, timeout = 0, whileDead = 1, hideOnEscape = 1,
-    OnShow = function() _G[this:GetName() .. "EditBox"]:SetFocus() end,
+    OnShow = function() _G[this:GetName() .. "EditBox"]:SetFocus() end, -- vanillaforge-ignore: this-global (StaticPopup passes only data)
     -- Returning true keeps the popup open, so an empty name can be typed again.
-    OnAccept = function() return not FB.Save(_G[this:GetParent():GetName() .. "EditBox"]:GetText()) end,
-    EditBoxOnEnterPressed = function() if FB.Save(this:GetText()) then this:GetParent():Hide() end end,
-    EditBoxOnEscapePressed = function() this:GetParent():Hide() end,
+    OnAccept = function() return not FB.Save(_G[this:GetParent():GetName() .. "EditBox"]:GetText()) end, -- vanillaforge-ignore: this-global (StaticPopup passes only data)
+    EditBoxOnEnterPressed = function() if FB.Save(this:GetText()) then this:GetParent():Hide() end end, -- vanillaforge-ignore: this-global (StaticPopup passes only data)
+    EditBoxOnEscapePressed = function() this:GetParent():Hide() end, -- vanillaforge-ignore: this-global (StaticPopup passes only data)
 }
 
 StaticPopupDialogs.ACTIONBARS_DELETE = {
