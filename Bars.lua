@@ -7,7 +7,8 @@ local db = ActionBarsDB
 FB.MAX_EXTRA = 10
 
 -- How many bonus offsets the class pages the main bar to (ActionButton.lua:441-448).
--- UNVERIFIED: OctoWoW's custom content could give a class another form.
+-- OctoWoW's SpellShapeshiftForm.dbc, read 2026-12-16: the stances 1 to 3, Cat 1, the
+-- bears 3, Stealth 1; no other form pages (Moonkin, Tree of Life and Shadowform too).
 local PAGED = { WARRIOR = 3, DRUID = 3, ROGUE = 1 }
 
 -- binding: the stock key binding names whose keys press these buttons.
@@ -52,8 +53,8 @@ for _, bar in ipairs(FB.bars) do
 end
 
 -- A bar dragged with Move bars is the client's: it saves the place in
--- layout-cache.txt and puts the bar back there at login. UNVERIFIED: that it
--- does so before PLAYER_ENTERING_WORLD, when the bars are laid out.
+-- layout-cache.txt and puts the bar back there at login, after the bars are first laid
+-- out (KP-66): until then IsUserPlaced is 1 and the bar has no left or top (Pin).
 local function Place(bar)
     local holder = bar.holder
     if holder:IsUserPlaced() then return end
