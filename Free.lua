@@ -58,9 +58,8 @@ local function Count(b)
     local text = ""
     if b.item and IsConsumableItem(b.item) then
         text = C_Item.GetItemCount(b.item)
-    elseif b.spell and IsConsumableSpell(b.spell) then
-        local casts = C_Spell.GetSpellCastCount(b.spell)
-        text = casts > 999 and "*" or casts
+    elseif b.spell then
+        text = C_Spell.GetSpellDisplayCount(b.spell, 999) -- "" without reagents
     end
     FB.Count(b, text)
 end
@@ -185,8 +184,7 @@ local function Use(b)
     elseif a.kind == "item" then
         C_Item.UseItemByName(a.id)
     elseif a.kind == "macro" then
-        local _, _, body = GetMacroInfo(a.name)
-        if body then RunMacroText(body) end
+        RunMacro(GetMacroIndexByName(a.name)) -- by index: a name of digits would count as one
     else
         local id = C_EquipmentSet.GetEquipmentSetID(a.name)
         if id then C_EquipmentSet.UseEquipmentSet(id) end

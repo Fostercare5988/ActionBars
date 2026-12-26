@@ -26,10 +26,7 @@ local function Count(b)
         text = GetActionCount(slot)
     elseif not IsItemAction(slot) then
         local spell = C_ActionBar.GetSpell(slot)
-        if spell ~= 0 and IsConsumableSpell(spell) then
-            local casts = C_Spell.GetSpellCastCount(spell)
-            text = casts > 999 and "*" or casts
-        end
+        if spell ~= 0 then text = C_Spell.GetSpellDisplayCount(spell, 999) end -- "" without reagents
     end
     FB.Count(b, text)
 end
